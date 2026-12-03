@@ -1,7 +1,20 @@
 import { monthRangeLabel } from "@/lib/months";
 import { formatFieldValue, formatNumber } from "@/lib/format";
-import { TEAMS, getTeam, type FieldConfig, type SourceBreakdownConfig, type TeamConfig, type TeamData } from "@/lib/teams";
-import { mergeHighlights, sumSourceEntries, type CustomActivity, type MonthlyReport, type SourceEntry } from "@/lib/report";
+import { TEAMS, type FieldConfig, type SourceBreakdownConfig, type TeamConfig, type TeamData } from "@/lib/teams";
+import {
+  commentLines,
+  effectiveBreakdownUnit,
+  effectiveFieldUnit,
+  mediaDeskActivityTotal,
+  mergeHighlights,
+  qcHoursTotal,
+  sumSourceEntries,
+  totalArchived,
+  totalTasksAcrossTeams,
+  type CustomActivity,
+  type MonthlyReport,
+  type SourceEntry,
+} from "@/lib/report";
 import GroupRow, { InfoIcon, RowTree, type TreeNode } from "./GroupRow";
 import ExportButton from "./ExportButton";
 import InteractivePie from "./InteractivePie";
@@ -76,23 +89,6 @@ function displayUnit(configUnit?: string): string {
   return configUnit ?? " Assets";
 }
 
-/** A field's unit is either fixed (`unit`) or picked per-month via a dropdown on /input
- * (`unitOptions`, e.g. Media Ingest's Storage Freed choosing TB vs GB) — this resolves whichever
- * applies, falling back to the first option so a field is never left without a unit. Returns
- * undefined only for a genuinely unitless field (a comparable count, eligible for a pie slice). */
-function effectiveFieldUnit(field: FieldConfig, teamFieldUnits: Record<string, string> | undefined): string | undefined {
-  if (field.unit) return field.unit;
-  if (field.unitOptions) return teamFieldUnits?.[field.key] ?? field.unitOptions[0];
-  return undefined;
-}
-
-/** A source breakdown's display unit — either fixed, or the canonical (first) option of a
- * unitOptions breakdown, since its total is always expressed in that unit regardless of which
- * unit individual entries used. */
-function effectiveBreakdownUnit(sb: SourceBreakdownConfig): string | undefined {
-  return sb.unit ?? sb.unitOptions?.[0];
-}
-
 /**
  * N distinct shades of one team's accent hue. Lightness is spread widely
  * (not a tight tint-toward-white ramp) and alternates a small hue nudge so
@@ -107,48 +103,6 @@ function shadeSteps(hex: string, count: number): string[] {
     const hue = h + (i % 2 === 1 ? 12 : 0);
     return hslToHex(hue, sat, l);
   });
-}
-
-/** Grand total of every unitless count across all teams — plain fields plus unitless source-breakdown
- * totals — unless a manual override was entered on /input, which takes over entirely. */
-function totalTasksAcrossTeams(report: MonthlyReport): number {
-  if (report.totalTasksOverride) return report.totalTasksOverride;
-  let total = 0;
-  for (const team of TEAMS) {
-    const data = report.teams[team.key] ?? {};
-    for (const f of team.fields) {
-      if (!effectiveFieldUnit(f, report.fieldUnits?.[team.key])) total += data[f.key] ?? 0;
-    }
-    for (const sb of team.sourceBreakdowns ?? []) {
-      if (!effectiveBreakdownUnit(sb)) {
-        const entries: SourceEntry[] = report.sourceBreakdowns?.[team.key]?.[sb.key] ?? [];
-        total += entries.reduce((s, e) => s + e.count, 0);
-      }
-    }
-  }
-  return total;
-}
-
-function totalArchived(report: MonthlyReport): number {
-  const entries: SourceEntry[] = report.sourceBreakdowns?.["archivingSupport"]?.["archived"] ?? [];
-  return entries.reduce((s, e) => s + e.count, 0);
-}
-
-/** The "Assets Circulation" glance card shows Media Desk's total activity, not a single field. */
-function mediaDeskActivityTotal(report: MonthlyReport): number {
-  const group = getTeam("mediaManagement")?.groups?.[0];
-  if (!group) return 0;
-  const data = report.teams["mediaManagement"] ?? {};
-  return group.sumKeys.reduce((s, k) => s + (data[k] ?? 0), 0);
-}
-
-/** QC hours are tracked by two teams: Media Ingest's own Quality Control Completed field, and
- * Digital Archive & Production Support's Hours of QC (under Textless/Cleans QC) — summed here
- * rather than each team's own entered total, so the two nest into one glance-card figure. */
-function qcHoursTotal(report: MonthlyReport): number {
-  const ingest = report.teams["mediaIngest"]?.["qualityControlCompleted"] ?? 0;
-  const archive = report.teams["archivingSupport"]?.["textlessCleansHours"] ?? 0;
-  return ingest + archive;
 }
 
 function SectionHeading({ n, title }: { n?: number; title: string }) {
@@ -174,14 +128,6 @@ function Td({ children }: { children: React.ReactNode }) {
       {children}
     </td>
   );
-}
-
-/** Each line the person typed becomes its own bullet — strips a leading dash/asterisk/dot they may have typed themselves. */
-function commentLines(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => line.replace(/^\s*[-*•]\s*/, "").trim())
-    .filter(Boolean);
 }
 
 function HighlightBlock({ color, label, text }: { color: string; label: string; text: string }) {

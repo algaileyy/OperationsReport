@@ -31,5 +31,6 @@ export const config = {
     "/api/send-reminder",
     "/api/report-history",
     "/api/production-support-activities",
+    "/api/email-preview",
   ],
 };

@@ -113,6 +113,9 @@ export default function InputClient({
   const [newActivityLabel, setNewActivityLabel] = useState("");
   const [addingActivity, setAddingActivity] = useState(false);
 
+  const [preparingEmail, setPreparingEmail] = useState(false);
+  const [emailMsg, setEmailMsg] = useState<string | null>(null);
+
   const [live, setLive] = useState(publishedMonth);
   const [publishMonth, setPublishMonth] = useState(publishedMonth ?? defaultMonth);
   const [publishing, setPublishing] = useState(false);
@@ -160,6 +163,37 @@ export default function InputClient({
       setReminderMsg(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setSendingReminder(false);
+    }
+  }
+
+  /** Browsers can't push HTML into Outlook's compose window directly (no app can, for security
+   * reasons) — the closest real equivalent is copying the rendered email as rich HTML to the
+   * clipboard and opening a blank draft, so the user's one Ctrl+V paste lands fully styled. */
+  async function onPrepareEmail() {
+    setPreparingEmail(true);
+    setEmailMsg(null);
+    try {
+      const res = await fetch(`/api/email-preview?month=${month}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Failed to prepare email.");
+
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": new Blob([body.html], { type: "text/html" }),
+            "text/plain": new Blob([body.text], { type: "text/plain" }),
+          }),
+        ]);
+        window.open(`mailto:?subject=${encodeURIComponent(body.subject)}`, "_blank");
+        setEmailMsg("Copied! A new email draft is opening — paste (Ctrl+V) into the body.");
+      } else {
+        await navigator.clipboard.writeText(body.text);
+        setEmailMsg("Your browser can't copy styled HTML — copied a plain-text version instead. Try Chrome or Edge for the full design.");
+      }
+    } catch (err) {
+      setEmailMsg(err instanceof Error ? err.message : "Something went wrong preparing the email.");
+    } finally {
+      setPreparingEmail(false);
     }
   }
 
@@ -491,9 +525,25 @@ export default function InputClient({
             Editing month: <strong style={{ color: "var(--ink-primary)" }}>{monthLabel(month)}</strong>
           </p>
         )}
-        <Link href={`/input/preview?month=${month}`} className="text-sm underline" style={{ color: "var(--ink-secondary)" }}>
-          Export this month&apos;s report
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {emailMsg && (
+            <span className="text-xs" style={{ color: "var(--ink-secondary)" }}>
+              {emailMsg}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onPrepareEmail}
+            disabled={preparingEmail}
+            className="rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+            style={{ borderColor: "var(--border)", color: "var(--ink-secondary)" }}
+          >
+            {preparingEmail ? "Preparing…" : "✉️ Prepare Email"}
+          </button>
+          <Link href={`/input/preview?month=${month}`} className="text-sm underline" style={{ color: "var(--ink-secondary)" }}>
+            Export this month&apos;s report
+          </Link>
+        </div>
       </div>
 
       {loading ? (
