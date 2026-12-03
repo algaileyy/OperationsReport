@@ -226,6 +226,26 @@ export default function InputClient({
     setData((d) => ({ ...d, generalNotes: value }));
   }
 
+  function setAjeMigrationMonthly(field: keyof MonthlyReport["ajeMigrationMonthly"], value: string) {
+    setData((d) => ({
+      ...d,
+      ajeMigrationMonthly: {
+        ...d.ajeMigrationMonthly,
+        [field]: typeof d.ajeMigrationMonthly[field] === "number" ? (value === "" ? 0 : Number(value)) : value,
+      },
+    }));
+  }
+
+  function setAjeMigrationWeekly(field: keyof MonthlyReport["ajeMigrationWeekly"], value: string) {
+    setData((d) => ({
+      ...d,
+      ajeMigrationWeekly: {
+        ...d.ajeMigrationWeekly,
+        [field]: typeof d.ajeMigrationWeekly[field] === "number" ? (value === "" ? 0 : Number(value)) : value,
+      },
+    }));
+  }
+
   function setTotalTasksOverride(value: string) {
     setData((d) => ({ ...d, totalTasksOverride: value === "" ? 0 : Number(value) }));
   }
@@ -585,6 +605,226 @@ export default function InputClient({
                 </span>
               </label>
             </div>
+          </section>
+
+          <section className="rounded-lg border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+            <h2 className="mb-4 text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+              Prelaunch Preparation - AJE Migration
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Total Assets to Migrate
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationMonthly.totalAssetsToMigrate || ""}
+                  onChange={(e) => setAjeMigrationMonthly("totalAssetsToMigrate", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Total Assets Processing
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationMonthly.totalAssetsProcessing || ""}
+                  onChange={(e) => setAjeMigrationMonthly("totalAssetsProcessing", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  PASC Status
+                </span>
+                <input
+                  type="text"
+                  value={data.ajeMigrationMonthly.pascStatus}
+                  onChange={(e) => setAjeMigrationMonthly("pascStatus", e.target.value)}
+                  placeholder="e.g. In Progress - 65%"
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Metadata Status
+                </span>
+                <input
+                  type="text"
+                  value={data.ajeMigrationMonthly.metadataStatus}
+                  onChange={(e) => setAjeMigrationMonthly("metadataStatus", e.target.value)}
+                  placeholder="e.g. In Progress - 65%"
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Assets Processed This Month
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationMonthly.assetsProcessedThisMonth || ""}
+                  onChange={(e) => setAjeMigrationMonthly("assetsProcessedThisMonth", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Total Processed Assets
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationMonthly.totalProcessedAssets || ""}
+                  onChange={(e) => setAjeMigrationMonthly("totalProcessedAssets", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+            </div>
+            <label className="mt-4 flex flex-col gap-1">
+              <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                Process Excerpt
+              </span>
+              <AutoGrowTextarea
+                value={data.ajeMigrationMonthly.excerpt}
+                onChange={(e) => setAjeMigrationMonthly("excerpt", e.target.value)}
+                rows={2}
+                placeholder="A short description of our process with AJE…"
+                className="rounded-md border px-3 py-2 text-sm"
+                style={inputStyle}
+              />
+            </label>
+          </section>
+
+          <section className="rounded-lg border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+            <h2 className="mb-4 text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+              AJE Migration - Weekly Update
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Total Assets to Migrate
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationWeekly.totalAssetsToMigrate || ""}
+                  onChange={(e) => setAjeMigrationWeekly("totalAssetsToMigrate", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Assets Received from Media Desk
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationWeekly.assetsReceivedFromMediaDesk || ""}
+                  onChange={(e) => setAjeMigrationWeekly("assetsReceivedFromMediaDesk", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Assets Processing by Media Ingest Team
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationWeekly.assetsProcessingByMediaIngestTeam || ""}
+                  onChange={(e) => setAjeMigrationWeekly("assetsProcessingByMediaIngestTeam", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  PASCs Status
+                </span>
+                <input
+                  type="text"
+                  value={data.ajeMigrationWeekly.pascStatus}
+                  onChange={(e) => setAjeMigrationWeekly("pascStatus", e.target.value)}
+                  placeholder="e.g. In Progress - 65%"
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Metadata Status
+                </span>
+                <input
+                  type="text"
+                  value={data.ajeMigrationWeekly.metadataStatus}
+                  onChange={(e) => setAjeMigrationWeekly("metadataStatus", e.target.value)}
+                  placeholder="e.g. In Progress - 65%"
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Assets Processed This Week
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationWeekly.assetsProcessedThisWeek || ""}
+                  onChange={(e) => setAjeMigrationWeekly("assetsProcessedThisWeek", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                  Total Processed Assets
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={data.ajeMigrationWeekly.totalProcessedAssets || ""}
+                  onChange={(e) => setAjeMigrationWeekly("totalProcessedAssets", e.target.value)}
+                  className="rounded-md border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+            </div>
+            <label className="mt-4 flex flex-col gap-1">
+              <span className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                Process Excerpt
+              </span>
+              <AutoGrowTextarea
+                value={data.ajeMigrationWeekly.excerpt}
+                onChange={(e) => setAjeMigrationWeekly("excerpt", e.target.value)}
+                rows={2}
+                placeholder="A short description of our process with AJE…"
+                className="rounded-md border px-3 py-2 text-sm"
+                style={inputStyle}
+              />
+            </label>
           </section>
 
           <div className="flex flex-wrap gap-1 border-b" style={{ borderColor: "var(--border)" }}>

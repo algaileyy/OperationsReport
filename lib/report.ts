@@ -88,11 +88,99 @@ export function visibleHighlights(highlights: HighlightsByMember, role: "admin" 
   return { [name]: highlights[name] ?? emptyHighlights() };
 }
 
+/** Prelaunch Preparation - AJE Migration's monthly totals — a one-off initiative tracked
+ * separately from the three regular teams, shown on the report right after "This Month at a
+ * Glance" rather than as its own team tab. pascStatus/metadataStatus are free text (e.g. "In
+ * Progress - 65%") rather than a plain number, since status is described in words plus a progress
+ * figure, not a single count. */
+export type AjeMigrationMonthly = {
+  totalAssetsToMigrate: number;
+  totalAssetsProcessing: number;
+  pascStatus: string;
+  metadataStatus: string;
+  assetsProcessedThisMonth: number;
+  totalProcessedAssets: number;
+  excerpt: string;
+};
+
+/** AJE Migration's weekly breakdown — same idea as AjeMigrationMonthly but split by which team is
+ * handling the assets (Media Desk received vs. Media Ingest processing) and tracked per week
+ * instead of per month. */
+export type AjeMigrationWeekly = {
+  totalAssetsToMigrate: number;
+  assetsReceivedFromMediaDesk: number;
+  assetsProcessingByMediaIngestTeam: number;
+  pascStatus: string;
+  metadataStatus: string;
+  assetsProcessedThisWeek: number;
+  totalProcessedAssets: number;
+  excerpt: string;
+};
+
+function emptyAjeMigrationMonthly(): AjeMigrationMonthly {
+  return {
+    totalAssetsToMigrate: 0,
+    totalAssetsProcessing: 0,
+    pascStatus: "",
+    metadataStatus: "",
+    assetsProcessedThisMonth: 0,
+    totalProcessedAssets: 0,
+    excerpt: "",
+  };
+}
+
+function emptyAjeMigrationWeekly(): AjeMigrationWeekly {
+  return {
+    totalAssetsToMigrate: 0,
+    assetsReceivedFromMediaDesk: 0,
+    assetsProcessingByMediaIngestTeam: 0,
+    pascStatus: "",
+    metadataStatus: "",
+    assetsProcessedThisWeek: 0,
+    totalProcessedAssets: 0,
+    excerpt: "",
+  };
+}
+
+function normalizeNumber(raw: unknown): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function normalizeAjeMigrationMonthly(raw: unknown): AjeMigrationMonthly {
+  const src = raw as Partial<Record<keyof AjeMigrationMonthly, unknown>> | null;
+  return {
+    totalAssetsToMigrate: normalizeNumber(src?.totalAssetsToMigrate),
+    totalAssetsProcessing: normalizeNumber(src?.totalAssetsProcessing),
+    pascStatus: typeof src?.pascStatus === "string" ? src.pascStatus : "",
+    metadataStatus: typeof src?.metadataStatus === "string" ? src.metadataStatus : "",
+    assetsProcessedThisMonth: normalizeNumber(src?.assetsProcessedThisMonth),
+    totalProcessedAssets: normalizeNumber(src?.totalProcessedAssets),
+    excerpt: typeof src?.excerpt === "string" ? src.excerpt : "",
+  };
+}
+
+function normalizeAjeMigrationWeekly(raw: unknown): AjeMigrationWeekly {
+  const src = raw as Partial<Record<keyof AjeMigrationWeekly, unknown>> | null;
+  return {
+    totalAssetsToMigrate: normalizeNumber(src?.totalAssetsToMigrate),
+    assetsReceivedFromMediaDesk: normalizeNumber(src?.assetsReceivedFromMediaDesk),
+    assetsProcessingByMediaIngestTeam: normalizeNumber(src?.assetsProcessingByMediaIngestTeam),
+    pascStatus: typeof src?.pascStatus === "string" ? src.pascStatus : "",
+    metadataStatus: typeof src?.metadataStatus === "string" ? src.metadataStatus : "",
+    assetsProcessedThisWeek: normalizeNumber(src?.assetsProcessedThisWeek),
+    totalProcessedAssets: normalizeNumber(src?.totalProcessedAssets),
+    excerpt: typeof src?.excerpt === "string" ? src.excerpt : "",
+  };
+}
+
 export type MonthlyReport = {
   teams: Record<string, TeamData>;
   notes: Record<string, string>;
   sourceBreakdowns: SourceBreakdowns;
   highlights: HighlightsByMember;
+  ajeMigrationMonthly: AjeMigrationMonthly;
+  ajeMigrationWeekly: AjeMigrationWeekly;
   /** Report-wide note not tied to any one team — shown first in the Executive Summary's Notes list. */
   generalNotes: string;
   /** Replaces the "Total Tasks" glance card's usual auto-sum across every team when set — 0 means
@@ -160,6 +248,8 @@ export function emptyReport(customActivities: CustomActivity[] = []): MonthlyRep
     notes,
     sourceBreakdowns,
     highlights,
+    ajeMigrationMonthly: emptyAjeMigrationMonthly(),
+    ajeMigrationWeekly: emptyAjeMigrationWeekly(),
     generalNotes: "",
     totalTasksOverride: 0,
     fieldUnits,
@@ -225,6 +315,8 @@ export function normalizeReport(raw: unknown, customActivities: CustomActivity[]
     notes?: Record<string, unknown>;
     sourceBreakdowns?: Record<string, Record<string, unknown>>;
     highlights?: Record<string, unknown>;
+    ajeMigrationMonthly?: unknown;
+    ajeMigrationWeekly?: unknown;
     generalNotes?: unknown;
     totalTasksOverride?: unknown;
     fieldUnits?: Record<string, Record<string, unknown>>;
@@ -287,6 +379,8 @@ export function normalizeReport(raw: unknown, customActivities: CustomActivity[]
     notes,
     sourceBreakdowns,
     highlights,
+    ajeMigrationMonthly: normalizeAjeMigrationMonthly(src?.ajeMigrationMonthly),
+    ajeMigrationWeekly: normalizeAjeMigrationWeekly(src?.ajeMigrationWeekly),
     generalNotes: typeof src?.generalNotes === "string" ? src.generalNotes : "",
     totalTasksOverride: Number.isFinite(totalTasksOverrideN) && totalTasksOverrideN >= 0 ? totalTasksOverrideN : 0,
     fieldUnits,

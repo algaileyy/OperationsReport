@@ -1,5 +1,5 @@
 import { monthRangeLabel } from "@/lib/months";
-import { formatFieldValue } from "@/lib/format";
+import { formatFieldValue, formatNumber } from "@/lib/format";
 import { TEAMS, getTeam, type FieldConfig, type SourceBreakdownConfig, type TeamConfig, type TeamData } from "@/lib/teams";
 import { mergeHighlights, sumSourceEntries, type CustomActivity, type MonthlyReport, type SourceEntry } from "@/lib/report";
 import GroupRow, { InfoIcon, RowTree, type TreeNode } from "./GroupRow";
@@ -302,6 +302,108 @@ function ExecutiveSummary({ report }: { report: MonthlyReport }) {
   );
 }
 
+function InfoRow({ label, value }: { label: string; value: string }) {
+  if (!value) return null;
+  return (
+    <div className="flex justify-between gap-4 border-b py-1.5 text-sm last:border-b-0" style={{ borderColor: PANEL_BORDER }}>
+      <span style={{ color: TEXT_DIM }}>{label}</span>
+      <span className="text-right font-semibold" style={{ color: TEXT_BRIGHT }}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/** Prelaunch Preparation - AJE Migration (monthly totals) and its weekly breakdown — a one-off
+ * initiative tracked separately from the three regular teams, shown right after "This Month at a
+ * Glance" rather than as its own team tab. Each panel hides entirely when every one of its fields
+ * is empty/zero, same convention as the rest of the report. */
+function AjeMigrationSections({ report }: { report: MonthlyReport }) {
+  const m = report.ajeMigrationMonthly;
+  const w = report.ajeMigrationWeekly;
+  const hasMonthly = !!(
+    m.totalAssetsToMigrate ||
+    m.totalAssetsProcessing ||
+    m.pascStatus ||
+    m.metadataStatus ||
+    m.assetsProcessedThisMonth ||
+    m.totalProcessedAssets ||
+    m.excerpt
+  );
+  const hasWeekly = !!(
+    w.totalAssetsToMigrate ||
+    w.assetsReceivedFromMediaDesk ||
+    w.assetsProcessingByMediaIngestTeam ||
+    w.pascStatus ||
+    w.metadataStatus ||
+    w.assetsProcessedThisWeek ||
+    w.totalProcessedAssets ||
+    w.excerpt
+  );
+
+  if (!hasMonthly && !hasWeekly) return null;
+
+  return (
+    <>
+      {hasMonthly && (
+        <section
+          className="mb-6 rounded-2xl p-5 print:mb-4 print:break-inside-avoid print:rounded-lg print:p-4"
+          style={{ background: PANEL, border: `1px solid ${PANEL_BORDER}` }}
+        >
+          <SectionHeading title="Prelaunch Preparation - AJE Migration" />
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            <InfoRow label="Total Assets to Migrate" value={m.totalAssetsToMigrate ? formatNumber(m.totalAssetsToMigrate) : ""} />
+            <InfoRow label="Total Assets Processing" value={m.totalAssetsProcessing ? formatNumber(m.totalAssetsProcessing) : ""} />
+            <InfoRow label="PASC Status" value={m.pascStatus} />
+            <InfoRow label="Metadata Status" value={m.metadataStatus} />
+            <InfoRow
+              label="Assets Processed This Month"
+              value={m.assetsProcessedThisMonth ? formatNumber(m.assetsProcessedThisMonth) : ""}
+            />
+            <InfoRow label="Total Processed Assets" value={m.totalProcessedAssets ? formatNumber(m.totalProcessedAssets) : ""} />
+          </div>
+          {m.excerpt && (
+            <p className="mt-4 text-sm italic" style={{ color: TEXT_DIM }}>
+              {m.excerpt}
+            </p>
+          )}
+        </section>
+      )}
+      {hasWeekly && (
+        <section
+          className="mb-6 rounded-2xl p-5 print:mb-4 print:break-inside-avoid print:rounded-lg print:p-4"
+          style={{ background: PANEL, border: `1px solid ${PANEL_BORDER}` }}
+        >
+          <SectionHeading title="AJE Migration - Weekly Update" />
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            <InfoRow label="Total Assets to Migrate" value={w.totalAssetsToMigrate ? formatNumber(w.totalAssetsToMigrate) : ""} />
+            <InfoRow
+              label="Assets Received from Media Desk"
+              value={w.assetsReceivedFromMediaDesk ? formatNumber(w.assetsReceivedFromMediaDesk) : ""}
+            />
+            <InfoRow
+              label="Assets Processing by Media Ingest Team"
+              value={w.assetsProcessingByMediaIngestTeam ? formatNumber(w.assetsProcessingByMediaIngestTeam) : ""}
+            />
+            <InfoRow label="PASCs Status" value={w.pascStatus} />
+            <InfoRow label="Metadata Status" value={w.metadataStatus} />
+            <InfoRow
+              label="Assets Processed This Week"
+              value={w.assetsProcessedThisWeek ? formatNumber(w.assetsProcessedThisWeek) : ""}
+            />
+            <InfoRow label="Total Processed Assets" value={w.totalProcessedAssets ? formatNumber(w.totalProcessedAssets) : ""} />
+          </div>
+          {w.excerpt && (
+            <p className="mt-4 text-sm italic" style={{ color: TEXT_DIM }}>
+              {w.excerpt}
+            </p>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
 function TeamPie({
   team,
   data,
@@ -426,6 +528,7 @@ export default function ReportView({
 
       <div className="mx-auto max-w-5xl px-4 pb-12 sm:px-6 lg:px-10 print:max-w-none print:px-8 print:pb-6">
         <ExecutiveSummary report={report} />
+        <AjeMigrationSections report={report} />
 
         <div className="flex flex-col gap-6 print:gap-4">
           {TEAMS.map((team, idx) => {
