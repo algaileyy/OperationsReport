@@ -168,7 +168,8 @@ export function buildReportEmailHtml(
   report: MonthlyReport,
   customActivities: CustomActivity[],
   reportUrl: string,
-  bannerUrl: string
+  bannerUrl: string,
+  teamChartUrlBase: string
 ): string {
   const highlights = mergeHighlights(report.highlights);
   const hasHighlights = highlights.mainAchievements || highlights.challenges || highlights.newInitiatives;
@@ -195,8 +196,10 @@ export function buildReportEmailHtml(
   const teamSections = TEAMS.map((team) => {
     const rows = teamRows(team, report, customActivities);
     if (!rows) return "";
+    const chartUrl = `${teamChartUrlBase}&team=${encodeURIComponent(team.key)}`;
     return sectionWrapper(`
       <div style="font-family:${FONT};font-size:14px;font-weight:700;color:${ACCENT_HEX[team.accent]};margin:0 0 10px 0;">${escapeHtml(team.name)}</div>
+      <img src="${escapeHtml(chartUrl)}" width="100%" alt="${escapeHtml(team.name)} breakdown, animated" style="display:block;width:100%;max-width:100%;height:auto;border-radius:8px;margin:0 0 14px 0;" />
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
     `);
   }).join("");
