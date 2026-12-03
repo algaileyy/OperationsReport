@@ -320,7 +320,7 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
             />
             <InfoRow label="Total Processed Assets" value={m.totalProcessedAssets ? formatNumber(m.totalProcessedAssets) : ""} />
           </div>
-          {(m.pascClearForSale || m.pascHasRestrictions || m.pascNoPascs) && (
+          {!!(m.pascClearForSale || m.pascHasRestrictions || m.pascNoPascs) && (
             <div className="mt-4">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: TEXT_DIM }}>
                 PASC Status
@@ -362,7 +362,7 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
             />
             <InfoRow label="Total Processed Assets" value={w.totalProcessedAssets ? formatNumber(w.totalProcessedAssets) : ""} />
           </div>
-          {(w.pascClearForSale || w.pascHasRestrictions || w.pascNoPascs) && (
+          {!!(w.pascClearForSale || w.pascHasRestrictions || w.pascNoPascs) && (
             <div className="mt-4">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: TEXT_DIM }}>
                 PASCs Status

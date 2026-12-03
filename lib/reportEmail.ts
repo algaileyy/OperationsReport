@@ -109,7 +109,7 @@ function highlightBlock(color: string, label: string, text: string): string {
 
 /** One team's non-zero plain fields and breakdown totals, flattened to "label: value" rows —
  * the email summarizes rather than reproducing the live report's full drill-down trees. */
-function teamRows(team: TeamConfig, report: MonthlyReport): string {
+function teamRows(team: TeamConfig, report: MonthlyReport, customActivities: CustomActivity[]): string {
   const data = report.teams[team.key] ?? {};
   const fieldUnits = report.fieldUnits?.[team.key];
   const rows: string[] = [];
@@ -127,7 +127,7 @@ function teamRows(team: TeamConfig, report: MonthlyReport): string {
     team.key === CUSTOM_ACTIVITY_TEAM_KEY && report.sourceBreakdowns?.[team.key]
       ? Object.keys(report.sourceBreakdowns[team.key])
           .filter((k) => !breakdowns.some((sb) => sb.key === k))
-          .map((k) => ({ key: k, label: k }))
+          .map((k) => ({ key: k, label: customActivities.find((a) => a.id === k)?.label ?? k }))
       : [];
   for (const sb of [...breakdowns, ...extra]) {
     const entries = report.sourceBreakdowns?.[team.key]?.[sb.key] ?? [];
@@ -170,7 +170,7 @@ export function buildReportEmailHtml(
   ]);
 
   const teamSections = TEAMS.map((team) => {
-    const rows = teamRows(team, report);
+    const rows = teamRows(team, report, customActivities);
     if (!rows) return "";
     return sectionWrapper(`
       <div style="font-family:${FONT};font-size:14px;font-weight:700;color:${ACCENT_HEX[team.accent]};margin:0 0 10px 0;">${escapeHtml(team.name)}</div>
