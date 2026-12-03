@@ -167,7 +167,8 @@ export function buildReportEmailHtml(
   monthKey: string,
   report: MonthlyReport,
   customActivities: CustomActivity[],
-  reportUrl: string
+  reportUrl: string,
+  bannerUrl: string
 ): string {
   const highlights = mergeHighlights(report.highlights);
   const hasHighlights = highlights.mainAchievements || highlights.challenges || highlights.newInitiatives;
@@ -266,6 +267,11 @@ export function buildReportEmailHtml(
             <td style="padding:32px 24px 20px 24px;">
               <div style="font-family:${FONT};font-size:26px;font-weight:800;color:${TEXT_BRIGHT};">Media Operations Report</div>
               <div style="font-family:${FONT};font-size:14px;color:${TEXT_DIM};margin-top:4px;">${escapeHtml(monthRangeLabel(monthKey))}</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 24px 20px 24px;">
+              <img src="${escapeHtml(bannerUrl)}" width="592" height="${Math.round((592 * 240) / 640)}" alt="This month's key numbers, animated" style="display:block;width:100%;max-width:592px;height:auto;border-radius:12px;border:1px solid ${PANEL_BORDER_SOLID};" />
             </td>
           </tr>
           ${sectionWrapper(`${sectionTitle("This Month at a Glance")}${glance}`)}

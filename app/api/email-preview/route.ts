@@ -21,10 +21,11 @@ export async function GET(req: NextRequest) {
   const customActivities = await getCustomActivities();
   const data = (await getMonthlyReport(month)) ?? emptyReport(customActivities);
   const reportUrl = new URL("/report", req.nextUrl.origin).toString();
+  const bannerUrl = new URL(`/api/email-banner?month=${month}`, req.nextUrl.origin).toString();
 
   return NextResponse.json({
     subject: `Media Operations Report — ${monthLabel(month)}`,
-    html: buildReportEmailHtml(month, data, customActivities, reportUrl),
+    html: buildReportEmailHtml(month, data, customActivities, reportUrl, bannerUrl),
     text: buildReportEmailText(month, data, reportUrl),
   });
 }
