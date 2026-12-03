@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import MonthPicker from "./MonthPicker";
@@ -115,6 +115,24 @@ export default function InputClient({
 
   const [preparingEmail, setPreparingEmail] = useState(false);
   const [emailMsg, setEmailMsg] = useState<string | null>(null);
+  const [emailPreview, setEmailPreview] = useState<{ month: string; subject: string; html: string; text: string } | null>(null);
+
+  // Pre-fetched in the background so the "Prepare Email" click handler can call
+  // navigator.clipboard.write() with no network wait in between — some browsers silently drop the
+  // HTML clipboard format (falling back to plain text) once too much time passes after the click,
+  // since clipboard writes are only reliably allowed within a short window of real user activation.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/email-preview?month=${month}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (!cancelled && body) setEmailPreview({ month, subject: body.subject, html: body.html, text: body.text });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [month]);
 
   const [live, setLive] = useState(publishedMonth);
   const [publishMonth, setPublishMonth] = useState(publishedMonth ?? defaultMonth);
@@ -168,32 +186,47 @@ export default function InputClient({
 
   /** Browsers can't push HTML into Outlook's compose window directly (no app can, for security
    * reasons) — the closest real equivalent is copying the rendered email as rich HTML to the
-   * clipboard and opening a blank draft, so the user's one Ctrl+V paste lands fully styled. */
+   * clipboard and opening a blank draft, so the user's one Ctrl+V paste lands fully styled. The
+   * clipboard write itself must happen with as little delay as possible after the click — if it's
+   * already prefetched (the common case), there's no network wait in between at all. */
   async function onPrepareEmail() {
-    setPreparingEmail(true);
     setEmailMsg(null);
-    try {
-      const res = await fetch(`/api/email-preview?month=${month}`);
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Failed to prepare email.");
+    let data = emailPreview?.month === month ? emailPreview : null;
 
+    if (!data) {
+      setPreparingEmail(true);
+      try {
+        const res = await fetch(`/api/email-preview?month=${month}`);
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || "Failed to prepare email.");
+        data = { month, subject: body.subject, html: body.html, text: body.text };
+        setEmailPreview(data);
+      } catch (err) {
+        setEmailMsg(err instanceof Error ? err.message : "Something went wrong preparing the email.");
+        setPreparingEmail(false);
+        return;
+      }
+      setPreparingEmail(false);
+    }
+
+    try {
       if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
         await navigator.clipboard.write([
           new ClipboardItem({
-            "text/html": new Blob([body.html], { type: "text/html" }),
-            "text/plain": new Blob([body.text], { type: "text/plain" }),
+            "text/html": new Blob([data.html], { type: "text/html" }),
+            "text/plain": new Blob([data.text], { type: "text/plain" }),
           }),
         ]);
-        window.open(`mailto:?subject=${encodeURIComponent(body.subject)}`, "_blank");
-        setEmailMsg("Copied! A new email draft is opening — paste (Ctrl+V) into the body.");
+        window.open(`mailto:?subject=${encodeURIComponent(data.subject)}`, "_blank");
+        setEmailMsg(
+          "Copied! A new email draft is opening — paste (Ctrl+V) into the body. If it pastes as plain text, check the draft's Format Text is set to HTML, not Plain Text."
+        );
       } else {
-        await navigator.clipboard.writeText(body.text);
+        await navigator.clipboard.writeText(data.text);
         setEmailMsg("Your browser can't copy styled HTML — copied a plain-text version instead. Try Chrome or Edge for the full design.");
       }
     } catch (err) {
-      setEmailMsg(err instanceof Error ? err.message : "Something went wrong preparing the email.");
-    } finally {
-      setPreparingEmail(false);
+      setEmailMsg(err instanceof Error ? err.message : "Something went wrong copying the email.");
     }
   }
 
