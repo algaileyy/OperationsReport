@@ -241,9 +241,6 @@ function GlanceCard({
 }
 
 function ExecutiveSummary({ report }: { report: MonthlyReport }) {
-  const highlights = mergeHighlights(report.highlights);
-  const hasHighlights = highlights.mainAchievements || highlights.challenges || highlights.newInitiatives;
-
   return (
     <section
       className="mb-6 rounded-2xl p-5 print:mb-4 print:break-inside-avoid print:rounded-lg print:p-4"
@@ -251,7 +248,7 @@ function ExecutiveSummary({ report }: { report: MonthlyReport }) {
     >
       <SectionHeading title="Executive Summary" />
       <DividerLabel text="This Month at a Glance" />
-      <div className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4 print:mb-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 print:mb-4">
         <GlanceCard
           label="Total Tasks"
           value={totalTasksAcrossTeams(report)}
@@ -279,25 +276,37 @@ function ExecutiveSummary({ report }: { report: MonthlyReport }) {
           infoText="Assets the Media Desk circulates to Al Jazeera and external outlets."
         />
       </div>
-      {hasHighlights && (
-        <>
-          <DividerLabel text="Highlights" />
-          <div
-            className="grid gap-x-6 gap-y-4 rounded-xl p-4 sm:grid-cols-3 print:p-3"
-            style={{ background: "rgba(0,0,0,0.12)" }}
-          >
-            {highlights.mainAchievements && (
-              <HighlightBlock color={ACCENT_GREEN} label="Main Achievements" text={highlights.mainAchievements} />
-            )}
-            {highlights.challenges && (
-              <HighlightBlock color={ACCENT_AMBER} label="Challenges" text={highlights.challenges} />
-            )}
-            {highlights.newInitiatives && (
-              <HighlightBlock color={ACCENT_CYAN} label="New Initiatives" text={highlights.newInitiatives} />
-            )}
-          </div>
-        </>
-      )}
+    </section>
+  );
+}
+
+/** Highlights now renders as its own panel, after the AJE Migration sections, so AJE sits between
+ * "This Month at a Glance" and Highlights rather than after both. */
+function HighlightsSection({ report }: { report: MonthlyReport }) {
+  const highlights = mergeHighlights(report.highlights);
+  const hasHighlights = highlights.mainAchievements || highlights.challenges || highlights.newInitiatives;
+  if (!hasHighlights) return null;
+
+  return (
+    <section
+      className="mb-6 rounded-2xl p-5 print:mb-4 print:break-inside-avoid print:rounded-lg print:p-4"
+      style={{ background: PANEL, border: `1px solid ${PANEL_BORDER}` }}
+    >
+      <SectionHeading title="Highlights" />
+      <div
+        className="grid gap-x-6 gap-y-4 rounded-xl p-4 sm:grid-cols-3 print:p-3"
+        style={{ background: "rgba(0,0,0,0.12)" }}
+      >
+        {highlights.mainAchievements && (
+          <HighlightBlock color={ACCENT_GREEN} label="Main Achievements" text={highlights.mainAchievements} />
+        )}
+        {highlights.challenges && (
+          <HighlightBlock color={ACCENT_AMBER} label="Challenges" text={highlights.challenges} />
+        )}
+        {highlights.newInitiatives && (
+          <HighlightBlock color={ACCENT_CYAN} label="New Initiatives" text={highlights.newInitiatives} />
+        )}
+      </div>
     </section>
   );
 }
@@ -324,7 +333,9 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
   const hasMonthly = !!(
     m.totalAssetsToMigrate ||
     m.totalAssetsProcessing ||
-    m.pascStatus ||
+    m.pascClearForSale ||
+    m.pascHasRestrictions ||
+    m.pascNoPascs ||
     m.metadataStatus ||
     m.assetsProcessedThisMonth ||
     m.totalProcessedAssets ||
@@ -334,7 +345,9 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
     w.totalAssetsToMigrate ||
     w.assetsReceivedFromMediaDesk ||
     w.assetsProcessingByMediaIngestTeam ||
-    w.pascStatus ||
+    w.pascClearForSale ||
+    w.pascHasRestrictions ||
+    w.pascNoPascs ||
     w.metadataStatus ||
     w.assetsProcessedThisWeek ||
     w.totalProcessedAssets ||
@@ -354,7 +367,6 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
           <div className="grid gap-x-8 sm:grid-cols-2">
             <InfoRow label="Total Assets to Migrate" value={m.totalAssetsToMigrate ? formatNumber(m.totalAssetsToMigrate) : ""} />
             <InfoRow label="Total Assets Processing" value={m.totalAssetsProcessing ? formatNumber(m.totalAssetsProcessing) : ""} />
-            <InfoRow label="PASC Status" value={m.pascStatus} />
             <InfoRow label="Metadata Status" value={m.metadataStatus} />
             <InfoRow
               label="Assets Processed This Month"
@@ -362,6 +374,18 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
             />
             <InfoRow label="Total Processed Assets" value={m.totalProcessedAssets ? formatNumber(m.totalProcessedAssets) : ""} />
           </div>
+          {(m.pascClearForSale || m.pascHasRestrictions || m.pascNoPascs) && (
+            <div className="mt-4">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: TEXT_DIM }}>
+                PASC Status
+              </p>
+              <div className="grid gap-x-8 sm:grid-cols-2">
+                <InfoRow label="Clear for Sale" value={m.pascClearForSale ? formatNumber(m.pascClearForSale) : ""} />
+                <InfoRow label="Has Restrictions" value={m.pascHasRestrictions ? formatNumber(m.pascHasRestrictions) : ""} />
+                <InfoRow label="No PASCs" value={m.pascNoPascs ? formatNumber(m.pascNoPascs) : ""} />
+              </div>
+            </div>
+          )}
           {m.excerpt && (
             <p className="mt-4 text-sm italic" style={{ color: TEXT_DIM }}>
               {m.excerpt}
@@ -385,7 +409,6 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
               label="Assets Processing by Media Ingest Team"
               value={w.assetsProcessingByMediaIngestTeam ? formatNumber(w.assetsProcessingByMediaIngestTeam) : ""}
             />
-            <InfoRow label="PASCs Status" value={w.pascStatus} />
             <InfoRow label="Metadata Status" value={w.metadataStatus} />
             <InfoRow
               label="Assets Processed This Week"
@@ -393,6 +416,18 @@ function AjeMigrationSections({ report }: { report: MonthlyReport }) {
             />
             <InfoRow label="Total Processed Assets" value={w.totalProcessedAssets ? formatNumber(w.totalProcessedAssets) : ""} />
           </div>
+          {(w.pascClearForSale || w.pascHasRestrictions || w.pascNoPascs) && (
+            <div className="mt-4">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: TEXT_DIM }}>
+                PASCs Status
+              </p>
+              <div className="grid gap-x-8 sm:grid-cols-2">
+                <InfoRow label="Clear for Sale" value={w.pascClearForSale ? formatNumber(w.pascClearForSale) : ""} />
+                <InfoRow label="Has Restrictions" value={w.pascHasRestrictions ? formatNumber(w.pascHasRestrictions) : ""} />
+                <InfoRow label="No PASCs" value={w.pascNoPascs ? formatNumber(w.pascNoPascs) : ""} />
+              </div>
+            </div>
+          )}
           {w.excerpt && (
             <p className="mt-4 text-sm italic" style={{ color: TEXT_DIM }}>
               {w.excerpt}
@@ -529,6 +564,7 @@ export default function ReportView({
       <div className="mx-auto max-w-5xl px-4 pb-12 sm:px-6 lg:px-10 print:max-w-none print:px-8 print:pb-6">
         <ExecutiveSummary report={report} />
         <AjeMigrationSections report={report} />
+        <HighlightsSection report={report} />
 
         <div className="flex flex-col gap-6 print:gap-4">
           {TEAMS.map((team, idx) => {

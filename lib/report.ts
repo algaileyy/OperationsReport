@@ -88,15 +88,21 @@ export function visibleHighlights(highlights: HighlightsByMember, role: "admin" 
   return { [name]: highlights[name] ?? emptyHighlights() };
 }
 
+/** Dropdown options for AJE Migration's Metadata Status field. */
+export const AJE_METADATA_STATUS_OPTIONS = ["Not Started", "In Progress", "Completed"] as const;
+
 /** Prelaunch Preparation - AJE Migration's monthly totals — a one-off initiative tracked
  * separately from the three regular teams, shown on the report right after "This Month at a
- * Glance" rather than as its own team tab. pascStatus/metadataStatus are free text (e.g. "In
- * Progress - 65%") rather than a plain number, since status is described in words plus a progress
- * figure, not a single count. */
+ * Glance" (before Highlights) rather than as its own team tab. PASC status is split into three
+ * counts (Clear for Sale / Has Restrictions / No PASCs) rather than one field, since those are
+ * three distinct buckets of assets. metadataStatus is a fixed dropdown value rather than a plain
+ * number, since progress here is described with a status word, not a count. */
 export type AjeMigrationMonthly = {
   totalAssetsToMigrate: number;
   totalAssetsProcessing: number;
-  pascStatus: string;
+  pascClearForSale: number;
+  pascHasRestrictions: number;
+  pascNoPascs: number;
   metadataStatus: string;
   assetsProcessedThisMonth: number;
   totalProcessedAssets: number;
@@ -110,7 +116,9 @@ export type AjeMigrationWeekly = {
   totalAssetsToMigrate: number;
   assetsReceivedFromMediaDesk: number;
   assetsProcessingByMediaIngestTeam: number;
-  pascStatus: string;
+  pascClearForSale: number;
+  pascHasRestrictions: number;
+  pascNoPascs: number;
   metadataStatus: string;
   assetsProcessedThisWeek: number;
   totalProcessedAssets: number;
@@ -121,7 +129,9 @@ function emptyAjeMigrationMonthly(): AjeMigrationMonthly {
   return {
     totalAssetsToMigrate: 0,
     totalAssetsProcessing: 0,
-    pascStatus: "",
+    pascClearForSale: 0,
+    pascHasRestrictions: 0,
+    pascNoPascs: 0,
     metadataStatus: "",
     assetsProcessedThisMonth: 0,
     totalProcessedAssets: 0,
@@ -134,7 +144,9 @@ function emptyAjeMigrationWeekly(): AjeMigrationWeekly {
     totalAssetsToMigrate: 0,
     assetsReceivedFromMediaDesk: 0,
     assetsProcessingByMediaIngestTeam: 0,
-    pascStatus: "",
+    pascClearForSale: 0,
+    pascHasRestrictions: 0,
+    pascNoPascs: 0,
     metadataStatus: "",
     assetsProcessedThisWeek: 0,
     totalProcessedAssets: 0,
@@ -147,13 +159,19 @@ function normalizeNumber(raw: unknown): number {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
+function normalizeAjeMetadataStatus(raw: unknown): string {
+  return typeof raw === "string" && (AJE_METADATA_STATUS_OPTIONS as readonly string[]).includes(raw) ? raw : "";
+}
+
 function normalizeAjeMigrationMonthly(raw: unknown): AjeMigrationMonthly {
   const src = raw as Partial<Record<keyof AjeMigrationMonthly, unknown>> | null;
   return {
     totalAssetsToMigrate: normalizeNumber(src?.totalAssetsToMigrate),
     totalAssetsProcessing: normalizeNumber(src?.totalAssetsProcessing),
-    pascStatus: typeof src?.pascStatus === "string" ? src.pascStatus : "",
-    metadataStatus: typeof src?.metadataStatus === "string" ? src.metadataStatus : "",
+    pascClearForSale: normalizeNumber(src?.pascClearForSale),
+    pascHasRestrictions: normalizeNumber(src?.pascHasRestrictions),
+    pascNoPascs: normalizeNumber(src?.pascNoPascs),
+    metadataStatus: normalizeAjeMetadataStatus(src?.metadataStatus),
     assetsProcessedThisMonth: normalizeNumber(src?.assetsProcessedThisMonth),
     totalProcessedAssets: normalizeNumber(src?.totalProcessedAssets),
     excerpt: typeof src?.excerpt === "string" ? src.excerpt : "",
@@ -166,8 +184,10 @@ function normalizeAjeMigrationWeekly(raw: unknown): AjeMigrationWeekly {
     totalAssetsToMigrate: normalizeNumber(src?.totalAssetsToMigrate),
     assetsReceivedFromMediaDesk: normalizeNumber(src?.assetsReceivedFromMediaDesk),
     assetsProcessingByMediaIngestTeam: normalizeNumber(src?.assetsProcessingByMediaIngestTeam),
-    pascStatus: typeof src?.pascStatus === "string" ? src.pascStatus : "",
-    metadataStatus: typeof src?.metadataStatus === "string" ? src.metadataStatus : "",
+    pascClearForSale: normalizeNumber(src?.pascClearForSale),
+    pascHasRestrictions: normalizeNumber(src?.pascHasRestrictions),
+    pascNoPascs: normalizeNumber(src?.pascNoPascs),
+    metadataStatus: normalizeAjeMetadataStatus(src?.metadataStatus),
     assetsProcessedThisWeek: normalizeNumber(src?.assetsProcessedThisWeek),
     totalProcessedAssets: normalizeNumber(src?.totalProcessedAssets),
     excerpt: typeof src?.excerpt === "string" ? src.excerpt : "",
