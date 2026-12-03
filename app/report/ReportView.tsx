@@ -18,6 +18,7 @@ import {
 import GroupRow, { InfoIcon, RowTree, type TreeNode } from "./GroupRow";
 import ExportButton from "./ExportButton";
 import InteractivePie from "./InteractivePie";
+import CountUpValue from "./CountUpValue";
 
 const PANEL = "rgba(255,255,255,0.07)";
 const PANEL_BORDER = "rgba(255,255,255,0.14)";
@@ -177,7 +178,7 @@ function GlanceCard({
         {infoText && <InfoIcon text={infoText} />}
       </p>
       <p className="stat-value text-2xl font-extrabold" style={{ color: TEXT_BRIGHT }}>
-        {formatFieldValue(value, unit)}
+        <CountUpValue value={value} unit={unit} />
       </p>
       <p className="text-xs" style={{ color: TEXT_DIM }}>
         {caption}
